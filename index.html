@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   ====================================================================
-  CHESSHIRE CAT: chess and checkers in one web page
+  CHESSHIRE CAT: chess, checkers and backgammon in one web page
   ====================================================================
   This one file IS the whole game. There's no server program, no
   downloaded libraries and no build step: your browser reads this file
@@ -18,6 +18,7 @@
                    CHESS SECTION .......... drawing the chess board, taps
                    COMPUTER PLAYER ........ how "Chessckers" picks moves
                    CHECKERS SECTION ....... rules, board and computer player
+                   BACKGAMMON SECTION ..... rules, dice, board and computer player
                    SECRET HINT ............ hold the logo for the best move
                    ONLINE PLAY ............ playing a friend over the internet
                    GLOBAL INITIALIZATION .. what happens when the page opens
@@ -118,7 +119,7 @@ header select, header input[type="range"]{
   padding:0.3rem 0.5rem;
 }
 /* The pink buttons (New Game, Create game, ...) */
-header button, .online-panel button{
+header button, .online-panel button, .bg-controls button{
   background: linear-gradient(135deg, #e94560 0%, #c73659 100%);
   color:#fff;
   border:none;
@@ -129,7 +130,7 @@ header button, .online-panel button{
   transition: transform 0.2s, box-shadow 0.2s;   /* animate the hover effect */
 }
 /* With a mouse: a button lifts slightly and glows when pointed at */
-header button:hover, .online-panel button:hover{
+header button:hover, .online-panel button:hover, .bg-controls button:hover{
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(233,69,96,0.4);
 }
@@ -188,7 +189,7 @@ main{flex:1;display:flex;justify-content:center;align-items:center;
   background:radial-gradient(ellipse at center, #16213e 0%, #1a1a2e 100%);
   overflow:auto;
 }
-/* There are two "tabs" (the chess one and the checkers one) but only the
+/* There are three "tabs" (chess, checkers and backgammon) but only the
    one marked "active" is shown */
 .tab{display:none;flex-direction:column;align-items:center;width:100%;height:100%;overflow:auto;padding:1rem;box-sizing:border-box;}
 .tab.active{display:flex;}
@@ -357,6 +358,79 @@ table.checkers td.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
 /* A checkers piece (⚪ or ⚫). "relative" lets the crown sit on top of it. */
 .piece{cursor:pointer;display:inline-block;line-height:1;position:relative;}
 
+/* ---------- Backgammon ---------- */
+/* The board is a grid of 14 columns (6 points, the bar, 6 points, the
+   tray for borne-off checkers) and 5 rows (point numbers, the top
+   points, a strip across the middle for the dice, the bottom points,
+   point numbers). It's as wide as the other boards; --bgu is one
+   column's width, and every size below is a share of it. */
+.bg-board{
+  --bgu: calc(var(--board) / 14.5);
+  display:grid;
+  grid-template-columns:repeat(13, var(--bgu)) calc(var(--bgu) * 1.5);
+  grid-template-rows:calc(var(--bgu) * 0.8) calc(var(--bgu) * 5.6) calc(var(--bgu) * 1.7) calc(var(--bgu) * 5.6) calc(var(--bgu) * 0.8);
+  width:var(--board);
+  user-select:none;-webkit-user-select:none;
+}
+/* The little point numbers above and below the board */
+.bg-label{display:flex;align-items:center;justify-content:center;
+  color:#a2a2c2;font-size:calc(var(--bgu) * 0.42);font-weight:bold;}
+/* One point: a column of wood with a long triangle drawn on it
+   (::before, shaped with clip-path). Checkers stack from the board's
+   edge towards the middle. The whole column responds to taps. */
+.bg-point{position:relative;background:#b58863;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;}
+.bg-point.bottom{flex-direction:column-reverse;}
+.bg-point::before{content:'';position:absolute;inset:0;background:var(--tri);
+  clip-path:polygon(6% 0, 94% 0, 50% 88%);}
+.bg-point.bottom::before{clip-path:polygon(6% 100%, 94% 100%, 50% 12%);}
+.bg-point.tri-a{--tri:#f0d9b5;}
+.bg-point.tri-b{--tri:#6e3d22;}
+/* The bar down the middle and the tray on the right: dark blue, like
+   the frame. Hit checkers wait on the bar near the middle. */
+.bg-bar, .bg-off{position:relative;background:#0b2a4f;display:flex;flex-direction:column;align-items:center;cursor:pointer;}
+.bg-bar.top{justify-content:flex-end;}
+.bg-off{padding:3px 0;box-sizing:border-box;}
+.bg-off.bottom{flex-direction:column-reverse;}
+/* The wooden strip across the middle; the dice sit on its right half */
+.bg-mid{background:#b58863;display:flex;align-items:center;justify-content:center;}
+.bg-dice{cursor:pointer;}
+/* A checker: a round disc, white or black, slightly shaded to look raised.
+   A fifth checker on a busy point shows how many there are. */
+.bg-checker{position:relative;z-index:1;flex:none;box-sizing:border-box;
+  width:calc(var(--bgu) * 0.92);height:calc(var(--bgu) * 0.92);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--bgu) * 0.45);font-weight:bold;}
+.bg-checker.w{background:radial-gradient(circle at 35% 30%, #fff, #d8d8d8);border:2px solid #333;color:#222;}
+.bg-checker.b{background:radial-gradient(circle at 35% 30%, #555, #111);border:2px solid #999;color:#fff;}
+/* A borne-off checker, seen edge-on in the tray */
+.bg-slab{flex:none;width:calc(var(--bgu) * 1.1);height:calc(var(--bgu) * 0.26);margin:1px 0;border-radius:2px;box-sizing:border-box;}
+.bg-slab.w{background:#f5f5f5;}
+.bg-slab.b{background:#222;border:1px solid #888;}
+/* A die: a rounded square with a 3 by 3 grid of spots, coloured like
+   the player who rolled it. A die that's been used fades. */
+.bg-die{flex:none;width:calc(var(--bgu) * 1.2);height:calc(var(--bgu) * 1.2);margin:0 calc(var(--bgu) * 0.1);
+  border-radius:18%;padding:calc(var(--bgu) * 0.1);box-sizing:border-box;
+  display:grid;grid-template-columns:repeat(3, 1fr);grid-template-rows:repeat(3, 1fr);
+  box-shadow:0 1px 3px rgba(0,0,0,0.5);}
+.bg-die.w{background:#fafafa;}
+.bg-die.b{background:#222;}
+.bg-die span.on{border-radius:50%;margin:12%;}
+.bg-die.w span.on{background:#222;}
+.bg-die.b span.on{background:#fff;}
+.bg-die.used{opacity:0.3;}
+/* Highlights are drawn as a see-through layer over a point (::after),
+   so they show over the triangle and the checkers: pink for the checker
+   picked up, green for where it can go, a yellow outline for where last
+   turn's checkers went, and the fading blue glow of the secret hint. */
+.bg-board [data-id]::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;}
+.bg-board .bg-selected::after{background:rgba(233,69,96,0.45);}
+.bg-board .bg-target::after{background:rgba(100,200,100,0.5);}
+.bg-board .last-move::after{box-shadow:inset 0 0 0 2px rgba(255,255,0,0.55);}
+.bg-board .hint::after{animation:hintfade 2s ease-out forwards;}
+/* The Roll and Undo buttons under the board */
+.bg-controls{display:flex;gap:0.5rem;margin-top:0.75rem;}
+
 /* Status display: the rounded box under the board, e.g. "Your turn (White)" */
 .status{
   margin-top:1rem;
@@ -411,8 +485,8 @@ table.checkers td.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
    button stay together, wrapping only on very narrow screens */
 .online-next{display:inline-flex;flex-wrap:wrap;gap:0.25rem;}
 /* Less important buttons (Share, Resign, Leave) are dark with a pink edge */
-.online-panel button.secondary{background:#0f3460;border:1px solid #e94560;}
-.online-panel button:disabled{opacity:0.5;cursor:default;transform:none;box-shadow:none;}
+.online-panel button.secondary, .bg-controls button.secondary{background:#0f3460;border:1px solid #e94560;}
+.online-panel button:disabled, .bg-controls button:disabled{opacity:0.5;cursor:default;transform:none;box-shadow:none;}
 /* Chat: a thin line above it, recent messages, then the buttons and box */
 .online-chat{display:flex;flex-direction:column;gap:0.4rem;border-top:1px solid #0f3460;padding-top:0.5rem;}
 .chat-log{list-style:none;margin:0;padding:0;overflow-wrap:anywhere;}
@@ -542,12 +616,14 @@ table.checkers td.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
       <button id="placeOnline" aria-pressed="false">Online</button>
     </span>
     <!-- The settings marked "offline-only" are hidden while Online is chosen -->
-    <!-- Which game: chess or checkers -->
+    <!-- Which game: chess, checkers or backgammon (backgammon is only
+         played here for now, so it isn't offered online) -->
     <span class="field offline-only">
       <label for="mode">Mode:</label>
       <select id="mode">
         <option value="chess">Chess</option>
         <option value="checkers">Checkers</option>
+        <option value="backgammon">Backgammon</option>
       </select>
     </span>
     <!-- Who you play: the computer ("Chessckers") or a second person on
@@ -722,6 +798,22 @@ table.checkers td.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
         <div id="checkersBoard"></div>
       </div>
       <div id="checkersStatus" class="status">Your turn (White)</div>
+    </section>
+
+    <!-- ---------- Backgammon tab ----------
+         The script draws the points, checkers and dice inside
+         id="bgBoard" (see renderBackgammon). Under it: the Roll and Undo
+         buttons, whose turn it is, and the last turn's moves. -->
+    <section id="backgammonTab" class="tab">
+      <div class="board-container">
+        <div id="bgBoard" class="bg-board"></div>
+      </div>
+      <div class="bg-controls">
+        <button id="bgRoll">Roll dice</button>
+        <button id="bgUndo" class="secondary">Undo</button>
+      </div>
+      <div id="bgStatus" class="status">Your turn (White)</div>
+      <div id="bgNotation" class="move-notation"></div>
     </section>
   </main>
 
@@ -1649,24 +1741,29 @@ function idlePrompt(){
   return 'Select a piece to move';
 }
 
-// Switches between the chess and checkers boards, and starts a new game
-function showTab(mode){
-  updateMenuSummary();
+// Shows the board for a game (chess, checkers or backgammon) and hides
+// the others. Says whether it found one.
+function activateTab(mode){
   // Hide all tabs
   var tabs = document.querySelectorAll('.tab');
   for (var i = 0; i < tabs.length; i++) {
     tabs[i].classList.remove('active');
   }
 
-  // Show the tab that matches the mode (chessTab / checkersTab)
+  // Show the tab that matches the mode (chessTab / checkersTab / backgammonTab)
   var tabEl = document.getElementById(mode + 'Tab');
   if (!tabEl) {
     // Avoid "null is not an object" errors if something is mis-matched
-    return;
+    return false;
   }
   tabEl.classList.add('active');
+  return true;
+}
 
-  initGame();
+// Switches to another game's board and starts a new game
+function showTab(mode){
+  updateMenuSummary();
+  if (activateTab(mode)) initGame();
 }
 
 // When a menu changes, apply the new setting and start a fresh game:
@@ -1693,6 +1790,11 @@ var placeHereBtn = document.getElementById('placeHere');
 var placeOnlineBtn = document.getElementById('placeOnline');
 function setPlace(online, quiet){
   opponentMode = online ? 'online' : opponentSelect.value;
+  // Backgammon isn't played online (yet), so going online switches to chess
+  if (online && modeSelect.value === 'backgammon') {
+    modeSelect.value = 'chess';
+    activateTab('chess');
+  }
   appEl.classList.toggle('online-mode', online);
   placeHereBtn.setAttribute('aria-pressed', online ? 'false' : 'true');
   placeOnlineBtn.setAttribute('aria-pressed', online ? 'true' : 'false');
@@ -1711,8 +1813,12 @@ if (playerColorSelect) {
   });
 }
 
-// Changing the 2-player "Board" setting just turns the board; the game goes on
-boardTurnSelect.addEventListener('change', updateBoardOrientation);
+// Changing the 2-player "Board" setting just turns the board; the game goes on.
+// (The backgammon board is redrawn the other way up rather than turned.)
+boardTurnSelect.addEventListener('change', function () {
+  if (modeSelect.value === 'backgammon') renderBackgammon();
+  else updateBoardOrientation();
+});
 
 
 /* ==========================================================
@@ -1805,13 +1911,15 @@ function describeMove(move) {
 function updateBoardOrientation(){
   var flip;
   if (opponentMode === 'human') {
-    var blackToMove = modeSelect.value === 'chess' ? chess.turn() === 'b' : CHECKERS.turn === -1;
+    var blackToMove = modeSelect.value === 'chess' ? chess.turn() === 'b' :
+                      modeSelect.value === 'backgammon' ? BG.turn === -1 : CHECKERS.turn === -1;
     flip = boardTurnSelect.value === 'turn' && blackToMove;
   } else {
     flip = localColor() === 'black';
   }
   document.getElementById('chessTab').classList.toggle('flipped', flip);
   document.getElementById('checkersTab').classList.toggle('flipped', flip);
+  document.getElementById('backgammonTab').classList.toggle('flipped', flip);
 }
 
 // Draws the whole chess board from scratch: 64 squares, each with its
@@ -2696,6 +2804,676 @@ function evaluateCheckers(boardState){
 }
 
 /* ==========================================================
+   BACKGAMMON SECTION
+   ----------------------------------------------------------
+   Rules, drawing and computer player for backgammon. Each player has
+   15 checkers and races them round the board into their own "home
+   board", then off the board ("bearing off"). The first to bear off
+   all 15 wins. The dice decide how far checkers move.
+
+   The rules in brief (the code below follows them exactly):
+   - Roll two dice and move one checker by each number (the same
+     checker may move twice). A double is played four times.
+   - A checker may land on an empty point, on its own checkers, or on a
+     point with just ONE of the opponent's (a "blot"): that checker is
+     HIT and goes on the bar in the middle. It can't land where the
+     opponent has two or more.
+   - A player with a checker on the bar must bring it back in, into the
+     opponent's home board, before moving anything else.
+   - Once all 15 of a player's checkers are in their home board, they
+     may bear them off. A number higher than needed may bear off the
+     checker farthest from the edge, but only if none is farther back.
+   - You must use both dice if you can (all four with a double). If
+     only one can be used, it must be the higher one when that's
+     possible. With no legal move at all, the turn passes.
+   - Who starts: each side rolls one die and the higher goes first,
+     playing those two numbers.
+   - Winning before the loser has borne off a single checker is a
+     GAMMON (worth 2). If the loser also still has a checker on the bar
+     or in the winner's home board, it's a BACKGAMMON (worth 3). There's
+     no doubling cube: each game stands on its own.
+
+   How the board is stored:
+   - The 24 "points" (the long triangles) are numbered 1 to 24 from
+     White's side. White moves DOWN from 24 to 1 and its home board is
+     1-6; Black moves UP from 1 to 24 and its home board is 19-24.
+     pts[1] ... pts[24] say how many checkers are there: a positive
+     number for White's, negative for Black's, 0 for none.
+   - bar[1] and bar[-1]: White's and Black's checkers on the bar.
+     off[1] and off[-1]: how many each has borne off.
+   - As in checkers, White is 1 and Black is -1 (a "side").
+   The rules are much easier to write from the moving player's own
+   point of view, so most functions use that player's OWN numbering:
+   their home board is always 1-6, the bar is 25 and "off the board" is
+   0, whichever colour they are. For White that's the same as the real
+   numbers; for Black, point p is 25 - p. The move list under the board
+   uses the same numbering ("13/7 8/7"), as backgammon players do, and
+   the little numbers round the board always show it for whoever's turn
+   it is.
+   ========================================================== */
+var BG_BAR = 25;   // the bar, in a player's own numbering
+var BG_OFF = 0;    // off the board, in a player's own numbering
+
+// Converts between a player's own numbering and the real point numbers.
+// (25 - (25 - p) is p again, so the same sum works both ways.)
+function bgFlip(side, n){ return side === 1 ? n : 25 - n; }
+
+// The starting position: White has 2 checkers on 24, 5 on 13, 3 on 8 and
+// 5 on 6; Black has the mirror image
+function bgNewPosition(){
+  var pts = [];
+  for (var i = 0; i < 26; i++) pts[i] = 0;
+  pts[24] = 2;  pts[13] = 5;  pts[8] = 3;   pts[6] = 5;
+  pts[1] = -2;  pts[12] = -5; pts[17] = -3; pts[19] = -5;
+  return { pts: pts, bar: { '1': 0, '-1': 0 }, off: { '1': 0, '-1': 0 } };
+}
+
+// A separate copy of a position, so trying a move never changes the original
+function bgCopy(s){
+  return { pts: s.pts.slice(), bar: { '1': s.bar[1], '-1': s.bar[-1] }, off: { '1': s.off[1], '-1': s.off[-1] } };
+}
+
+// A short text that's the same for two identical positions, so the code
+// can tell when two different orders of moves end up in the same place
+function bgKey(s){
+  return s.pts.join(',') + '|' + s.bar[1] + ',' + s.bar[-1] + '|' + s.off[1] + ',' + s.off[-1];
+}
+
+// How many of side's checkers are on point n (in side's own numbering)
+function bgOwn(s, side, n){
+  var count = s.pts[bgFlip(side, n)] * side;
+  return count > 0 ? count : 0;
+}
+
+// Are all of side's checkers in its home board (so it may bear off)?
+function bgAllHome(s, side){
+  if (s.bar[side]) return false;
+  for (var n = 7; n <= 24; n++) if (bgOwn(s, side, n)) return false;
+  return true;
+}
+
+// side's checker farthest from home (own numbering), or 0 if none on the board
+function bgFarthest(s, side){
+  for (var n = 24; n >= 1; n--) if (bgOwn(s, side, n)) return n;
+  return 0;
+}
+
+// One checker moving by one die: from point `from` (own numbering, or
+// BG_BAR) by `die`. Gives the move { from, to, die, hit } if it's allowed
+// on its own, or null if not.
+function bgStep(s, side, from, die){
+  if (from === BG_BAR) {
+    if (!s.bar[side]) return null;                         // nothing on the bar
+  } else if (s.bar[side] || !bgOwn(s, side, from)) {
+    return null;                                           // bar first; or no checker here
+  }
+  var to = from - die;
+  if (to >= 1) {
+    var there = s.pts[bgFlip(side, to)] * side;            // negative: the opponent's
+    if (there <= -2) return null;                          // blocked
+    return { from: from, to: to, die: die, hit: there === -1 };
+  }
+  // Bearing off: everything must be home. An exact number always works; a
+  // higher one only for the farthest checker.
+  if (!bgAllHome(s, side)) return null;
+  if (to === 0 || bgFarthest(s, side) === from) return { from: from, to: BG_OFF, die: die, hit: false };
+  return null;
+}
+
+// The position after a move (the original is left alone)
+function bgApply(s, side, step){
+  var n = bgCopy(s);
+  if (step.from === BG_BAR) n.bar[side]--;
+  else n.pts[bgFlip(side, step.from)] -= side;
+  if (step.to === BG_OFF) {
+    n.off[side]++;
+  } else {
+    var p = bgFlip(side, step.to);
+    if (step.hit) { n.pts[p] = 0; n.bar[-side]++; }        // the blot goes to the bar
+    n.pts[p] += side;
+  }
+  return n;
+}
+
+// The dice left after using one of them
+function bgWithout(dice, die){
+  var out = dice.slice();
+  out.splice(out.indexOf(die), 1);
+  return out;
+}
+
+// Every single move allowed on its own with any of these dice
+function bgAnySteps(s, side, dice){
+  var out = [], tried = {};
+  for (var i = 0; i < dice.length; i++) {
+    var die = dice[i];
+    if (tried[die]) continue;          // a double: the same moves for each die
+    tried[die] = true;
+    for (var from = BG_BAR; from >= 1; from--) {
+      var step = bgStep(s, side, from, die);
+      if (step) out.push(step);
+    }
+  }
+  return out;
+}
+
+// The most of these dice that side can use, playing them one after
+// another in the best order. "memo" remembers answers already worked out
+// (the same position often comes up again by a different order of moves).
+function bgMostDice(s, side, dice, memo){
+  if (!dice.length) return 0;
+  var key = bgKey(s) + '#' + dice.join('');
+  if (key in memo) return memo[key];
+  var best = 0;
+  var steps = bgAnySteps(s, side, dice);
+  for (var i = 0; i < steps.length && best < dice.length; i++) {
+    var used = 1 + bgMostDice(bgApply(s, side, steps[i]), side, bgWithout(dice, steps[i].die), memo);
+    if (used > best) best = used;
+  }
+  memo[key] = best;
+  return best;
+}
+
+// The single moves that may be played next, as part of a turn that uses
+// as many dice as possible. "needed" is how many dice must still be used
+// this turn; "rolled" is the turn's two dice, for the rule that the
+// higher one must be played when only one of them can be.
+function bgLegalSteps(s, side, dice, needed, rolled, memo){
+  if (!needed) return [];
+  var out = bgAnySteps(s, side, dice).filter(function (step) {
+    return 1 + bgMostDice(bgApply(s, side, step), side, bgWithout(dice, step.die), memo) === needed;
+  });
+  // Only one die can be played (and neither has been yet): the higher one if possible
+  if (needed === 1 && dice.length === 2 && rolled[0] !== rolled[1]) {
+    var high = Math.max(rolled[0], rolled[1]);
+    var withHigh = out.filter(function (step) { return step.die === high; });
+    if (withHigh.length) out = withHigh;
+  }
+  return out;
+}
+
+// Every different way of playing the whole turn: a list of
+// { steps: [the moves in order], pos: the position afterwards }. Turns
+// that end in the same position are only listed once. With no legal
+// move, the list holds one "turn" with no steps.
+function bgTurns(s, side, dice, rolled){
+  var memo = {}, seenEnd = {}, seenMid = {}, turns = [];
+  var needed = bgMostDice(s, side, dice, memo);
+  (function walk(pos, left, steps){
+    if (steps.length === needed) {
+      var k = bgKey(pos);
+      if (!seenEnd[k]) { seenEnd[k] = true; turns.push({ steps: steps, pos: pos }); }
+      return;
+    }
+    var mid = bgKey(pos) + '#' + left.join('');
+    if (seenMid[mid]) return;          // been here already by another order of moves
+    seenMid[mid] = true;
+    var legal = bgLegalSteps(pos, side, left, needed - steps.length, rolled, memo);
+    for (var i = 0; i < legal.length; i++) {
+      walk(bgApply(pos, side, legal[i]), bgWithout(left, legal[i].die), steps.concat([legal[i]]));
+    }
+  })(s, dice.slice(), []);
+  return turns;
+}
+
+// One fair die, 1 to 6, from the browser's secure random numbers. (Of the
+// 256 values a byte can have, the top 4 are thrown away and rolled again,
+// so each number comes up exactly as often.)
+function bgRollDie(){
+  var byte = new Uint8Array(1);
+  do { crypto.getRandomValues(byte); } while (byte[0] >= 252);
+  return byte[0] % 6 + 1;
+}
+
+// The "pip count": how far side's checkers still have to travel in total
+function bgPips(s, side){
+  var total = s.bar[side] * 25;
+  for (var n = 1; n <= 24; n++) total += bgOwn(s, side, n) * n;
+  return total;
+}
+
+// What a win is worth: 1, 2 for a gammon, 3 for a backgammon (see above)
+function bgWinValue(s, winner){
+  var loser = -winner;
+  if (s.off[loser]) return 1;
+  if (s.bar[loser]) return 3;
+  for (var n = 1; n <= 6; n++) if (s.pts[bgFlip(winner, n)] * loser > 0) return 3;
+  return 2;
+}
+
+/* ---- Backgammon computer player ----
+   The dice make it impossible to plan many moves ahead the way the chess
+   and checkers players do, so this one works differently:
+   1. It lists every different way of playing its roll (bgTurns).
+   2. It scores the position each one leads to (bgEvaluate): how far it
+      still has to go compared with the opponent, minus the risk of its
+      lone checkers being hit, plus points for blocking points ("made"
+      points with 2 or more checkers), especially in its home board and
+      in a row (a "prime" the opponent can't get past).
+   3. Skill: Very Easy picks any legal play at random. Easy and Medium
+      pick a good one with some randomness mixed in (less for Medium).
+      Hard always takes the best score. Very Hard also looks one roll
+      ahead: for its best few plays it tries all 21 different rolls the
+      opponent could get, assumes the opponent answers each as well as
+      it can, and picks the play that holds up best on average. */
+
+// Score of a position for side: positive is good for side, negative bad.
+// Measured roughly in pips (one pip = one point of travel).
+function bgEvaluate(s, side){
+  if (s.off[side] === 15) return 1000 * bgWinValue(s, side);
+  if (s.off[-side] === 15) return -1000 * bgWinValue(s, -side);
+  return bgSideScore(s, side) - bgSideScore(s, -side);
+}
+
+// How well placed one side's checkers are (see the list above)
+function bgSideScore(s, side){
+  var score = -bgPips(s, side);
+  // Where the opponent's checkers are, in OUR numbering. They travel from
+  // low numbers to high, so they can only hit our checkers above them.
+  // (A checker on their bar comes in from 0.)
+  var theirs = [];
+  if (s.bar[-side]) theirs.push(0);
+  for (var p = 1; p <= 24; p++) if (s.pts[p] * side < 0) theirs.push(bgFlip(side, p));
+  var lowest = theirs.length ? Math.min.apply(null, theirs) : 99;
+  var farthest = s.bar[side] ? BG_BAR : bgFarthest(s, side);
+  // Once the two sides have passed each other nobody can be hit or
+  // blocked: it's a pure race, and only the distance matters
+  if (farthest <= lowest) return score;
+
+  var run = 0;   // how many made points in a row so far
+  for (var n = 1; n <= 24; n++) {
+    var count = bgOwn(s, side, n);
+    if (count >= 2) {
+      score += 4;                          // a made point: safe, and it blocks
+      if (n <= 7) score += 4;              // more so in the home board (and the "bar point", 7)
+      if (n >= 19) score += 2;             // an "anchor" in the opponent's home board
+      run++;
+      if (run >= 3 && n <= 12) score += 3 * (run - 2);   // a prime
+    } else {
+      run = 0;
+      if (count === 1) {
+        // A blot: the more opponent checkers within reach, the likelier a
+        // hit (within 6 pips is a "direct shot", 7-12 needs both dice).
+        // Being hit costs everything this checker has travelled so far.
+        var danger = 0;
+        for (var i = 0; i < theirs.length; i++) {
+          var gap = n - theirs[i];
+          if (gap >= 1 && gap <= 6) danger += 0.3;
+          else if (gap >= 7 && gap <= 12) danger += 0.08;
+        }
+        score -= Math.min(danger, 0.85) * (25 - n + 6);
+      }
+    }
+  }
+  return score;
+}
+
+// Chooses a whole turn for side (see "Skill" above). Gives { steps, pos }.
+function bgChooseTurn(s, side, dice, rolled, level){
+  var turns = bgTurns(s, side, dice, rolled);
+  if (turns.length === 1 || level <= 1) return turns[Math.floor(Math.random() * turns.length)];
+  var noise = [0, 0, 24, 8, 0, 0][level];   // how much randomness, by skill level
+  turns.forEach(function (t) { t.score = bgEvaluate(t.pos, side) + (Math.random() - 0.5) * noise; });
+  turns.sort(function (a, b) { return b.score - a.score; });
+  if (level < 5) return turns[0];
+  var best = null;
+  for (var i = 0; i < Math.min(turns.length, 6); i++) {
+    var avg = bgAfterReply(turns[i].pos, side);
+    if (outOfTime()) break;   // only ever true for a hint that ran out of time
+    if (!best || avg > best.avg) best = { turn: turns[i], avg: avg };
+  }
+  return best ? best.turn : turns[0];
+}
+
+// How good pos is for side once the opponent has replied, on average over
+// the opponent's 21 different rolls (a double comes up 1 time in 36, each
+// other pair 2 times, since 6-1 can also come up as 1-6)
+function bgAfterReply(pos, side){
+  if (pos.off[side] === 15) return bgEvaluate(pos, side);
+  var total = 0;
+  for (var a = 1; a <= 6; a++) {
+    for (var b = a; b <= 6; b++) {
+      var dice = a === b ? [a, a, a, a] : [a, b];
+      var replies = bgTurns(pos, -side, dice, [a, b]);
+      var worst = Infinity;
+      for (var i = 0; i < replies.length; i++) worst = Math.min(worst, bgEvaluate(replies[i].pos, side));
+      total += worst * (a === b ? 1 : 2);
+    }
+  }
+  return total / 36;
+}
+
+/* ---- Backgammon on screen ----
+   Roll the dice (the Roll button, or tap the middle of the board), tap a
+   checker (or the bar) to pick it up, and the points it can move to
+   light up green; tap one to move there, or the tray on the right to
+   bear off. Undo takes back moves until the turn is complete: the turn
+   passes as soon as all the dice are used. */
+var BG = {
+  s: null,          // the position (see "How the board is stored")
+  turn: 1,          // whose turn: 1 White, -1 Black
+  rolled: null,     // this turn's two dice, e.g. [6, 1]; null until rolled
+  dice: [],         // the dice still to use ([6, 6, 6, 6] for a double 6)
+  needed: 0,        // how many of them must still be played
+  memo: {},         // answers already worked out this turn (see bgMostDice)
+  steps: [],        // moves made so far this turn
+  undo: [],         // the position before each of them, for Undo
+  selected: null,   // the checker picked up: its point in the mover's numbering, or null
+  last: null,       // the previous turn { side, rolled, steps }: its points are outlined
+  winner: 0,        // who won: 1 or -1 (0 while playing)
+  value: 0,         // and how much the win is worth: 1, 2 or 3
+  game: 0           // counts up each new game, so a timer left from an old game does nothing
+};
+var bgBoardEl = document.getElementById('bgBoard');
+var bgStatus = document.getElementById('bgStatus');
+var bgNotation = document.getElementById('bgNotation');
+var bgRollBtn = document.getElementById('bgRoll');
+var bgUndoBtn = document.getElementById('bgUndo');
+
+function bgColor(side){ return side === 1 ? 'white' : 'black'; }
+// "White", "White (You)", "Black (AI)"...
+function bgName(side){ return (side === 1 ? 'White' : 'Black') + sideTag(bgColor(side)); }
+// Which side the computer plays, or 0 if it isn't playing
+function bgComputerSide(){
+  return opponentMode === 'computer' ? (playerColor === 'white' ? -1 : 1) : 0;
+}
+// May the person at this screen play the side whose turn it is?
+function bgMayTouch(){
+  return !BG.winner && BG.turn !== bgComputerSide() && localPlayerCanMove(bgColor(BG.turn));
+}
+function bgDiceText(rolled){ return rolled[0] + '–' + rolled[1]; }
+// One move as players write it: "13/7", "bar/22", "6/off", "8/5*" (* = a hit)
+function bgStepText(step){
+  return (step.from === BG_BAR ? 'bar' : step.from) + '/' + (step.to === BG_OFF ? 'off' : step.to) + (step.hit ? '*' : '');
+}
+// Each spot on the board has an id: a point is its real number ("7");
+// the bar and the tray are "bar1"/"bar-1" and "off1"/"off-1" (White's/Black's)
+function bgPlaceId(side, n){
+  if (n === BG_BAR) return 'bar' + side;
+  if (n === BG_OFF) return 'off' + side;
+  return String(bgFlip(side, n));
+}
+
+// Starts a new game: the starting position and the opening roll
+function initBackgammon(){
+  BG.game++;
+  BG.s = bgNewPosition();
+  BG.winner = BG.value = 0;
+  BG.last = null;
+  var white, black;
+  do { white = bgRollDie(); black = bgRollDie(); } while (white === black);
+  BG.turn = white > black ? 1 : -1;
+  bgNotation.textContent = 'Opening roll: White ' + white + ', Black ' + black + '. ' + bgName(BG.turn) + ' starts.';
+  bgStartTurn(BG.turn === 1 ? [white, black] : [black, white]);
+}
+
+// The player to move has rolled: work out what they must play, then wait
+// for taps, let the computer play, or pass if there's no legal move
+function bgStartTurn(rolled){
+  BG.rolled = rolled;
+  BG.dice = rolled[0] === rolled[1] ? [rolled[0], rolled[0], rolled[0], rolled[0]] : rolled.slice();
+  BG.memo = {};
+  BG.needed = bgMostDice(BG.s, BG.turn, BG.dice, BG.memo);
+  BG.steps = [];
+  BG.undo = [];
+  BG.selected = null;
+  renderBackgammon();
+  var game = BG.game, side = BG.turn;
+  if (!BG.needed) {
+    bgNotation.textContent = bgName(side) + ' rolled ' + bgDiceText(rolled) + " and can't move.";
+    setTimeout(function () { if (BG.game === game && BG.turn === side && BG.rolled) bgEndTurn(); }, 1800);
+  } else if (side === bgComputerSide()) {
+    setTimeout(function () { if (BG.game === game) bgComputerMoves(); }, 700);
+  }
+}
+
+// The Roll button (or a tap on the middle of the board)
+function bgRoll(){
+  if (!bgMayTouch() || BG.rolled) return;
+  bgStartTurn([bgRollDie(), bgRollDie()]);
+}
+
+// Plays one move of the current turn. The turn passes once all the
+// dice that can be used have been used; the game ends when the last
+// checker comes off.
+function bgDoStep(step){
+  BG.undo.push({ s: BG.s, dice: BG.dice, needed: BG.needed });
+  BG.s = bgApply(BG.s, BG.turn, step);
+  BG.dice = bgWithout(BG.dice, step.die);
+  BG.needed--;
+  BG.steps = BG.steps.concat([step]);
+  BG.selected = null;
+  if (BG.s.off[BG.turn] === 15) {
+    BG.winner = BG.turn;
+    BG.value = bgWinValue(BG.s, BG.turn);
+    bgRecordTurn();
+    renderBackgammon();
+  } else if (!BG.needed) {
+    bgEndTurn();
+  } else {
+    renderBackgammon();
+  }
+}
+
+// Writes the turn just played under the board ("Black (AI) rolled 6–1:
+// 13/7 8/7") and remembers it for the yellow outlines
+function bgRecordTurn(){
+  BG.last = { side: BG.turn, rolled: BG.rolled, steps: BG.steps };
+  bgNotation.textContent = bgName(BG.turn) + ' rolled ' + bgDiceText(BG.rolled) + ': ' +
+    BG.steps.map(bgStepText).join(' ');
+}
+
+// Hands the dice to the other player. The computer rolls by itself.
+function bgEndTurn(){
+  if (BG.steps.length) bgRecordTurn();
+  BG.turn = -BG.turn;
+  BG.rolled = null;
+  BG.dice = [];
+  BG.needed = 0;
+  BG.steps = [];
+  BG.undo = [];
+  BG.selected = null;
+  renderBackgammon();
+  if (BG.turn === bgComputerSide()) {
+    var game = BG.game;
+    setTimeout(function () { if (BG.game === game && !BG.rolled) bgStartTurn([bgRollDie(), bgRollDie()]); }, 600);
+  }
+}
+
+// Undo: takes back the last move of this turn
+function bgUndo(){
+  if (!bgMayTouch() || !BG.undo.length) return;
+  var before = BG.undo.pop();
+  BG.s = before.s;
+  BG.dice = before.dice;
+  BG.needed = before.needed;
+  BG.steps = BG.steps.slice(0, -1);
+  BG.selected = null;
+  renderBackgammon();
+}
+
+// The computer's turn: choose the whole play, then make the moves one at
+// a time so they can be followed
+function bgComputerMoves(){
+  var game = BG.game;
+  var steps = bgChooseTurn(BG.s, BG.turn, BG.dice, BG.rolled, Number(skillSlider.value)).steps;
+  var i = 0;
+  (function next(){
+    if (BG.game !== game || BG.winner) return;
+    bgDoStep(steps[i++]);   // the last one passes the turn (or wins)
+    if (i < steps.length) setTimeout(next, 450);
+  })();
+}
+
+// A tap on the board. where: a point's real number (1-24), 'bar' or 'off'.
+// With a checker picked up, a tap on a green spot moves it there;
+// otherwise the tap picks up (or puts down) a checker.
+function bgTap(where){
+  if (!bgMayTouch() || !BG.rolled || !BG.needed) return;
+  var side = BG.turn;
+  var n = where === 'bar' ? BG_BAR : where === 'off' ? BG_OFF : bgFlip(side, where);
+  var legal = bgLegalSteps(BG.s, side, BG.dice, BG.needed, BG.rolled, BG.memo);
+  if (BG.selected !== null) {
+    // (Bearing off can often be done with either die: use the smaller one)
+    var pick = null;
+    legal.forEach(function (step) {
+      if (step.from === BG.selected && step.to === n && (!pick || step.die < pick.die)) pick = step;
+    });
+    if (pick) { bgDoStep(pick); return; }
+  }
+  var movable = legal.some(function (step) { return step.from === n; });
+  BG.selected = movable && BG.selected !== n ? n : null;
+  renderBackgammon();
+}
+
+// Hold-the-logo hint (see SECRET HINT): the best next move's two spots glow
+function bgShowHint(){
+  if (!bgMayTouch() || !BG.rolled || !BG.needed) return;
+  var choice;
+  hintDeadline = Date.now() + HINT_TIME_MS;
+  try {
+    choice = bgChooseTurn(BG.s, BG.turn, BG.dice, BG.rolled, 5);
+  } finally {
+    hintDeadline = 0;
+    hintTimedOut = false;
+  }
+  var step = choice.steps[0];
+  glow([bgBoardEl.querySelector('[data-id="' + bgPlaceId(BG.turn, step.from) + '"]'),
+        bgBoardEl.querySelector('[data-id="' + bgPlaceId(BG.turn, step.to) + '"]')]);
+}
+
+// Draws the board from scratch, like the other boards. It's a grid of
+// 14 columns: 6 points, the bar, 6 points, and the tray for checkers
+// borne off; and 5 rows: point numbers, the top points, a strip across
+// the middle (with the dice), the bottom points, point numbers. Whoever
+// is at the bottom has their home board at the bottom right and moves
+// anticlockwise: along the top from left to right, then back along the
+// bottom from right to left.
+function renderBackgammon(){
+  updateBoardOrientation();
+  var bottom = document.getElementById('backgammonTab').classList.contains('flipped') ? -1 : 1;
+  var side = BG.turn;
+  var legal = bgMayTouch() && BG.rolled ? bgLegalSteps(BG.s, side, BG.dice, BG.needed, BG.rolled, BG.memo) : [];
+  // With checkers on the bar there's nothing else to pick: pick it up
+  if (legal.length && legal.every(function (step) { return step.from === BG_BAR; })) BG.selected = BG_BAR;
+  // Where the picked-up checker may go (green), and last turn's moves (yellow)
+  var targets = {}, lastMoved = {};
+  legal.forEach(function (step) { if (step.from === BG.selected) targets[bgPlaceId(side, step.to)] = true; });
+  if (BG.last) BG.last.steps.forEach(function (step) { lastMoved[bgPlaceId(BG.last.side, step.to)] = true; });
+
+  bgBoardEl.innerHTML = '';
+  // Adds one box to the grid: its look, its place (column, row), what a
+  // tap on it means ("pt"), and its id for the highlights
+  function cell(cls, col, row, pt, id){
+    var el = document.createElement('div');
+    el.className = cls;
+    el.style.gridColumn = col;
+    el.style.gridRow = row;
+    if (pt) el.dataset.pt = pt;
+    if (id) {
+      el.dataset.id = id;
+      if (targets[id]) el.classList.add('bg-target');
+      if (lastMoved[id]) el.classList.add('last-move');
+      if (BG.selected !== null && id === bgPlaceId(side, BG.selected)) el.classList.add('bg-selected');
+    }
+    bgBoardEl.appendChild(el);
+    return el;
+  }
+  // Puts `count` checkers of one colour in a box: at most 5 are drawn,
+  // and the 5th shows how many there really are
+  function stack(el, count, color){
+    for (var i = 0; i < Math.min(count, 5); i++) {
+      var c = document.createElement('div');
+      c.className = 'bg-checker ' + color;
+      if (i === 4 && count > 5) c.textContent = count;
+      el.appendChild(c);
+    }
+  }
+
+  // The 24 points, and the number above or below each one
+  for (var p = 1; p <= 24; p++) {
+    var b = bgFlip(bottom, p);   // its number for the player at the bottom
+    var top = b > 12;
+    var col = b <= 6 ? 14 - b : b <= 12 ? 13 - b : b <= 18 ? b - 12 : b - 11;
+    var pointEl = cell('bg-point ' + (top ? 'top ' : 'bottom ') + ((col + (top ? 1 : 0)) % 2 ? 'tri-a' : 'tri-b'),
+                       col, top ? 2 : 4, String(p), String(p));
+    var count = BG.s.pts[p];
+    stack(pointEl, Math.abs(count), count > 0 ? 'w' : 'b');
+    cell('bg-label', col, top ? 1 : 5).textContent = bgFlip(side, p);
+  }
+  // The bar: the player at the bottom comes back in at the top right, so
+  // their hit checkers wait in the top half (and the other player's below)
+  stack(cell('bg-bar top', 7, 2, 'bar', 'bar' + bottom), BG.s.bar[bottom], bottom === 1 ? 'w' : 'b');
+  cell('bg-bar', 7, 3);
+  stack(cell('bg-bar bottom', 7, 4, 'bar', 'bar' + (-bottom)), BG.s.bar[-bottom], bottom === 1 ? 'b' : 'w');
+  // The tray: each player's borne-off checkers, beside their home board
+  [[-bottom, 2, 'top'], [bottom, 4, 'bottom']].forEach(function (t) {
+    var tray = cell('bg-off ' + t[2], 14, t[1], 'off', 'off' + t[0]);
+    for (var i = 0; i < BG.s.off[t[0]]; i++) {
+      var slab = document.createElement('div');
+      slab.className = 'bg-slab ' + (t[0] === 1 ? 'w' : 'b');
+      tray.appendChild(slab);
+    }
+  });
+  cell('bg-off', 14, 3);
+  // The middle strip; the dice sit on the right. Used dice fade.
+  cell('bg-mid', '1 / 7', 3);
+  var diceEl = cell('bg-mid bg-dice', '8 / 14', 3, 'dice');
+  if (BG.rolled) {
+    var shown = BG.rolled[0] === BG.rolled[1] ? [BG.rolled[0], BG.rolled[0], BG.rolled[0], BG.rolled[0]] : BG.rolled;
+    var left = BG.dice.slice();
+    shown.forEach(function (value) {
+      var at = left.indexOf(value);
+      if (at >= 0) left.splice(at, 1);
+      diceEl.appendChild(bgDie(value, side === 1 ? 'w' : 'b', at < 0));
+    });
+  }
+
+  bgRollBtn.disabled = !(bgMayTouch() && !BG.rolled);
+  bgUndoBtn.disabled = !(bgMayTouch() && BG.undo.length);
+  updateBackgammonStatus();
+}
+
+// One die: a 3 by 3 grid where only the spots for its number are shown
+function bgDie(value, color, used){
+  var spots = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[value];
+  var die = document.createElement('div');
+  die.className = 'bg-die ' + color + (used ? ' used' : '');
+  die.setAttribute('aria-label', 'Die showing ' + value);
+  for (var i = 0; i < 9; i++) {
+    var spot = document.createElement('span');
+    if (spots.indexOf(i) >= 0) spot.className = 'on';
+    die.appendChild(spot);
+  }
+  return die;
+}
+
+// The status line: the winner, or whose turn it is
+function updateBackgammonStatus(){
+  var text;
+  if (BG.winner) {
+    text = bgName(BG.winner) + ' wins' +
+      ['', '!', ' a gammon! (2 points)', ' a backgammon! (3 points)'][BG.value];
+  } else {
+    text = turnPrompt(bgColor(BG.turn));
+    if (bgMayTouch()) text += BG.rolled ? '' : ' · roll the dice';
+  }
+  bgStatus.textContent = text;
+  bgStatus.classList.toggle('gameover', !!BG.winner);
+}
+
+// Taps on the board, and the two buttons under it
+bgBoardEl.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-pt]');
+  if (!el) return;
+  var pt = el.dataset.pt;
+  if (pt === 'dice') bgRoll();
+  else bgTap(pt === 'bar' || pt === 'off' ? pt : Number(pt));
+});
+bgRollBtn.addEventListener('click', bgRoll);
+bgUndoBtn.addEventListener('click', bgUndo);
+
+/* ==========================================================
    SECRET HINT – hold the logo for the best move
    ----------------------------------------------------------
    Press and hold the cat logo for about a second and the two squares of
@@ -2707,8 +3485,10 @@ function evaluateCheckers(boardState){
      the hint thinks 1 move ahead, then 2, then 3... up to 5, and stops
      after 6 seconds, using the deepest answer it finished. The logo
      dims slightly while it thinks.
-   - It works in every mode, for chess and checkers, but only when it's
-     your turn and you could move.
+   - It works in every mode, for all three games, but only when it's
+     your turn and you could move (in backgammon: once you've rolled).
+     Backgammon's hint is the Very Hard computer player's choice, and
+     it shows the first move of that play; hold again for the next.
    - It's worked out entirely on this device. Nothing is sent anywhere,
      so in an online game your friend can't tell.
    ========================================================== */
@@ -2759,6 +3539,8 @@ function showHint(){
     chess.undo();
     glow([document.querySelector('[data-square="' + move.from + '"]'),
           document.querySelector('[data-square="' + move.to + '"]')]);
+  } else if (modeSelect.value === 'backgammon') {
+    bgShowHint();
   } else {
     var color = CHECKERS.turn === 1 ? 'white' : 'black';
     if (checkersGameOverInfo().over || !localPlayerCanMove(color)) return;
@@ -4033,6 +4815,8 @@ var Online = (function () {
 function initGame(){
   if (modeSelect.value === 'chess'){
     initChess();
+  } else if (modeSelect.value === 'backgammon'){
+    initBackgammon();
   } else {
     initCheckers();
   }
@@ -4044,6 +4828,9 @@ function initGame(){
 setPlace(false, true);
 Online.readInvite();
 Online.resume();
+// (Some browsers remember the Mode menu's choice across a reload, so show
+// the board that matches it)
+activateTab(modeSelect.value);
 initGame();
 newGameBtn.addEventListener('click', initGame);
 </script>
