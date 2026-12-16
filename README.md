@@ -1,7 +1,16 @@
 # ChesshireCat
 
-Chess and checkers in a single web page. Play against the computer
-("Chessckers"), with two people on one screen, or with a friend online.
+Chess, checkers and backgammon in a single web page. Play against the
+computer ("Chessckers"), with two people on one screen, or (chess and
+checkers) with a friend online.
+
+**Backgammon:** pick it from **Mode**. Tap **Roll dice** (or the middle of
+the board), tap a checker to pick it up, then tap a green point to move it,
+or the tray on the right to bear off. **Undo** takes back moves until all
+your dice are used; then the turn passes. An opening roll decides who
+starts, so the computer may go first even when you play White. Gammons
+(2 points) and backgammons (3) are announced; there's no doubling cube.
+Backgammon isn't available online yet.
 
 With two people on one screen, **Board: Turns each move** spins the board
 so whoever's turn it is has their pieces at the bottom (handy when passing
