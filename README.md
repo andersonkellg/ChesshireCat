@@ -1,8 +1,18 @@
 # ChesshireCat
 
-Chess, checkers and backgammon in a single web page. Play against the
-computer ("Chessckers"), with two people on one screen, or (chess and
-checkers) with a friend online.
+Chess, checkers, backgammon, Reversi and Four in a Row in a single web
+page. Play against the computer ("Chessckers"), with two people on one
+screen, or (chess and checkers) with a friend online.
+
+**Reversi:** Black moves first. Dots show where you can play; tap one to
+place a disc, and every line of the other colour it traps flips over. If
+you can't move you pass; when neither player can, whoever has more discs
+wins.
+
+**Four in a Row:** White goes first. Tap any column to drop a disc into it;
+the first to line up four across, up and down, or diagonally wins.
+
+Reversi and Four in a Row aren't available online yet.
 
 **Backgammon:** pick it from **Mode**. Tap **Roll dice** (or the middle of
 the board), tap a checker to pick it up, then tap a green point to move it,

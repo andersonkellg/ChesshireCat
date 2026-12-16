@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   ====================================================================
-  CHESSHIRE CAT: chess, checkers and backgammon in one web page
+  CHESSHIRE CAT: chess, checkers, backgammon, Reversi and Four in a
+  Row in one web page
   ====================================================================
   This one file IS the whole game. There's no server program, no
   downloaded libraries and no build step: your browser reads this file
@@ -19,6 +20,8 @@
                    COMPUTER PLAYER ........ how "Chessckers" picks moves
                    CHECKERS SECTION ....... rules, board and computer player
                    BACKGAMMON SECTION ..... rules, dice, board and computer player
+                   REVERSI SECTION ........ rules, board and computer player
+                   FOUR IN A ROW SECTION .. rules, board and computer player
                    SECRET HINT ............ hold the logo for the best move
                    ONLINE PLAY ............ playing a friend over the internet
                    GLOBAL INITIALIZATION .. what happens when the page opens
@@ -189,8 +192,8 @@ main{flex:1;display:flex;justify-content:center;align-items:center;
   background:radial-gradient(ellipse at center, #16213e 0%, #1a1a2e 100%);
   overflow:auto;
 }
-/* There are three "tabs" (chess, checkers and backgammon) but only the
-   one marked "active" is shown */
+/* There is one "tab" per game (chess, checkers, backgammon, Reversi,
+   Four in a Row) but only the one marked "active" is shown */
 .tab{display:none;flex-direction:column;align-items:center;width:100%;height:100%;overflow:auto;padding:1rem;box-sizing:border-box;}
 .tab.active{display:flex;}
 /* The dark blue frame around a board */
@@ -294,8 +297,9 @@ main{flex:1;display:flex;justify-content:center;align-items:center;
 /* A yellow outline marks where the last move came from and went to */
 .chessboard .square.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
 /* The secret hint: a pale blue glow on the best move's two squares that
-   fades away over two seconds (chess and checkers) */
-.chessboard .square.hint, table.checkers td.hint{animation:hintfade 2s ease-out forwards;}
+   fades away over two seconds (every game except backgammon, which has
+   its own below) */
+.chessboard .square.hint, table.checkers td.hint, .rev-sq.hint, .four-cell.hint{animation:hintfade 2s ease-out forwards;}
 @keyframes hintfade{
   from{box-shadow:inset 0 0 0 4px rgba(120,220,255,0.9);}
   to{box-shadow:inset 0 0 0 4px rgba(120,220,255,0);}
@@ -430,6 +434,49 @@ table.checkers td.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
 .bg-board .hint::after{animation:hintfade 2s ease-out forwards;}
 /* The Roll and Undo buttons under the board */
 .bg-controls{display:flex;gap:0.5rem;margin-top:0.75rem;}
+
+/* ---------- Reversi ---------- */
+/* An 8 by 8 grid of green squares; the 1-pixel gaps between them show
+   the darker green behind, which draws the lines. Row numbers run down
+   the left and column letters along the bottom, as on the chess board. */
+.reversi-board{
+  display:grid;grid-template-columns:repeat(8, 1fr);grid-template-rows:repeat(8, 1fr);gap:1px;
+  width:var(--board);height:var(--board);background:#174d2e;border-radius:4px;overflow:hidden;
+  grid-column:2;grid-row:1;
+}
+.rev-sq{background:#2e7d4f;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+/* A disc: white or black, shaded to look round. A disc that was just
+   flipped spins over. */
+.rev-disc{width:82%;height:82%;border-radius:50%;box-shadow:0 2px 3px rgba(0,0,0,0.5);}
+.rev-disc.w{background:radial-gradient(circle at 35% 30%, #fff, #d8d8d8);}
+.rev-disc.b{background:radial-gradient(circle at 35% 30%, #555, #111);}
+.rev-disc.flip{animation:revflip 0.4s ease-out;}
+@keyframes revflip{from{transform:scaleX(0);}}
+/* A small dark dot on each square the player to move may use */
+.rev-sq.rev-legal::after{content:'';width:22%;height:22%;border-radius:50%;background:rgba(0,0,0,0.3);}
+/* A yellow outline marks the last disc placed */
+.rev-sq.last-move{box-shadow:inset 0 0 0 3px rgba(255,255,0,0.45);}
+
+/* ---------- Four in a Row ---------- */
+/* The upright board: 7 columns by 6 rows of round holes in a blue
+   frame, as wide as the other boards */
+.four-board{
+  display:grid;grid-template-columns:repeat(7, 1fr);grid-template-rows:repeat(6, 1fr);
+  width:var(--board);height:calc(var(--board) * 6 / 7);
+  background:#2a5298;border-radius:6px;
+}
+.four-cell{display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;}
+.four-hole{width:80%;height:80%;border-radius:50%;background:#16213e;position:relative;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,0.7);}
+/* A disc fills its hole. The newest one falls in from above the board:
+   --fall (set by the script) is how many rows it drops. */
+.four-disc{position:absolute;inset:0;border-radius:50%;}
+.four-disc.w{background:radial-gradient(circle at 35% 30%, #fff, #d8d8d8);}
+.four-disc.b{background:radial-gradient(circle at 35% 30%, #555, #111);border:2px solid #888;box-sizing:border-box;}
+.four-disc.drop{animation:fourdrop 0.35s ease-in;}
+@keyframes fourdrop{from{transform:translateY(calc(var(--fall) * -125%));}}
+/* The winning four glow pink */
+.four-disc.win{box-shadow:0 0 0 3px #e94560, 0 0 14px #e94560;}
 
 /* Status display: the rounded box under the board, e.g. "Your turn (White)" */
 .status{
@@ -616,14 +663,16 @@ table.checkers td.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
       <button id="placeOnline" aria-pressed="false">Online</button>
     </span>
     <!-- The settings marked "offline-only" are hidden while Online is chosen -->
-    <!-- Which game: chess, checkers or backgammon (backgammon is only
-         played here for now, so it isn't offered online) -->
+    <!-- Which game. Backgammon, Reversi and Four in a Row are only played
+         here for now, so they aren't offered online. -->
     <span class="field offline-only">
       <label for="mode">Mode:</label>
       <select id="mode">
         <option value="chess">Chess</option>
         <option value="checkers">Checkers</option>
         <option value="backgammon">Backgammon</option>
+        <option value="reversi">Reversi</option>
+        <option value="four">Four in a Row</option>
       </select>
     </span>
     <!-- Who you play: the computer ("Chessckers") or a second person on
@@ -814,6 +863,36 @@ table.checkers td.last-move{box-shadow: inset 0 0 0 3px rgba(255,255,0,0.4);}
       </div>
       <div id="bgStatus" class="status">Your turn (White)</div>
       <div id="bgNotation" class="move-notation"></div>
+    </section>
+
+    <!-- ---------- Reversi tab ----------
+         The script draws the 64 squares inside id="reversiBoard" (see
+         renderReversi). Rows are numbered from the top, as Reversi
+         players do. -->
+    <section id="reversiTab" class="tab">
+      <div class="board-container">
+        <div class="board-wrapper">
+          <div class="board-ranks">
+            <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div>
+          </div>
+          <div id="reversiBoard" class="reversi-board"></div>
+          <div class="board-files">
+            <div>a</div><div>b</div><div>c</div><div>d</div><div>e</div><div>f</div><div>g</div><div>h</div>
+          </div>
+        </div>
+      </div>
+      <div id="reversiStatus" class="status">Your turn (Black)</div>
+      <div id="reversiNotation" class="move-notation"></div>
+    </section>
+
+    <!-- ---------- Four in a Row tab ----------
+         The script draws the 42 holes inside id="fourBoard" (see renderFour) -->
+    <section id="fourTab" class="tab">
+      <div class="board-container">
+        <div id="fourBoard" class="four-board"></div>
+      </div>
+      <div id="fourStatus" class="status">Your turn (White)</div>
+      <div id="fourNotation" class="move-notation"></div>
     </section>
   </main>
 
@@ -1696,7 +1775,9 @@ function updateColorSelectorVisibility(){
   // "Play as" matters against the computer and online; skill only vs. computer
   colorField.hidden = opponentMode === 'human';
   skillField.hidden = opponentMode !== 'computer';
-  boardTurnField.hidden = opponentMode !== 'human';
+  // ("Board" turns the board round; Reversi and Four in a Row look the
+  // same from both sides, so it's hidden for them)
+  boardTurnField.hidden = opponentMode !== 'human' || modeSelect.value === 'reversi' || modeSelect.value === 'four';
   updateMenuSummary();
 }
 updateColorSelectorVisibility();
@@ -1769,6 +1850,7 @@ function showTab(mode){
 // When a menu changes, apply the new setting and start a fresh game:
 // the Mode menu (chess/checkers)...
 modeSelect.addEventListener('change', function () {
+  updateColorSelectorVisibility();
   showTab(modeSelect.value);
 });
 
@@ -1788,10 +1870,12 @@ if (opponentSelect) {
 // board (used while the page is still opening).
 var placeHereBtn = document.getElementById('placeHere');
 var placeOnlineBtn = document.getElementById('placeOnline');
+var HERE_ONLY_GAMES = ['backgammon', 'reversi', 'four'];   // the games not offered online
 function setPlace(online, quiet){
   opponentMode = online ? 'online' : opponentSelect.value;
-  // Backgammon isn't played online (yet), so going online switches to chess
-  if (online && modeSelect.value === 'backgammon') {
+  // Backgammon, Reversi and Four in a Row aren't played online (yet), so
+  // going online switches to chess
+  if (online && HERE_ONLY_GAMES.indexOf(modeSelect.value) >= 0) {
     modeSelect.value = 'chess';
     activateTab('chess');
   }
@@ -3474,6 +3558,592 @@ bgRollBtn.addEventListener('click', bgRoll);
 bgUndoBtn.addEventListener('click', bgUndo);
 
 /* ==========================================================
+   REVERSI SECTION
+   ----------------------------------------------------------
+   Rules, drawing and computer player for Reversi. Players take turns
+   placing a disc of their colour on the 8 by 8 board. A move must
+   "outflank" the opponent: the new disc and another of yours must trap
+   a straight line (across, up and down, or diagonal) of the opponent's
+   discs between them, and every trapped disc flips to your colour.
+   - Black moves first. The game starts with two discs each in the
+     middle, placed diagonally.
+   - If you have no move that flips something, you must pass. When
+     neither player can move (usually because the board is full), the
+     game ends and whoever has more discs wins.
+   How the board is stored: REVERSI.board[row][column], row 0 at the top,
+   each square 1 (White), -1 (Black) or 0 (empty), like checkers. Squares
+   are named like chess squares but counted from the top, as Reversi
+   players do: a1 is the top-left corner, h8 the bottom-right.
+   ========================================================== */
+var REVERSI = {
+  board: null,     // the 8 by 8 board (see above)
+  turn: -1,        // whose turn: 1 White, -1 Black (Black starts)
+  last: null,      // the last disc placed { r, c }, outlined in yellow
+  flipped: [],     // the discs that last move turned over (they spin round)
+  over: false,     // has the game ended?
+  game: 0          // counts up each new game, so a timer left from an old game does nothing
+};
+// The 8 directions a line of discs can run in: [rows, columns] per step
+var REV_DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+var reversiStatus = document.getElementById('reversiStatus');
+var reversiNotation = document.getElementById('reversiNotation');
+
+// The starting position: White on d4 and e5, Black on e4 and d5
+function revNewBoard(){
+  var b = [];
+  for (var r = 0; r < 8; r++) { b[r] = []; for (var c = 0; c < 8; c++) b[r][c] = 0; }
+  b[3][3] = 1; b[4][4] = 1;
+  b[3][4] = -1; b[4][3] = -1;
+  return b;
+}
+
+// The discs a move by side at (r, c) would flip, as [row, column] pairs.
+// An empty list means the move isn't allowed.
+function revFlips(board, side, r, c){
+  if (board[r][c] !== 0) return [];
+  var out = [];
+  for (var d = 0; d < 8; d++) {
+    var line = [];
+    var rr = r + REV_DIRS[d][0], cc = c + REV_DIRS[d][1];
+    // Walk along the opponent's discs...
+    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] === -side) {
+      line.push([rr, cc]);
+      rr += REV_DIRS[d][0]; cc += REV_DIRS[d][1];
+    }
+    // ...and they're trapped if one of ours is right after them
+    if (line.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] === side) out = out.concat(line);
+  }
+  return out;
+}
+
+// Every move side can make: a list of { r, c, flips }
+function revMoves(board, side){
+  var out = [];
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      var flips = revFlips(board, side, r, c);
+      if (flips.length) out.push({ r: r, c: c, flips: flips });
+    }
+  }
+  return out;
+}
+
+// The board after a move (the original is left alone)
+function revApply(board, side, move){
+  var b = board.map(function (row) { return row.slice(); });
+  b[move.r][move.c] = side;
+  for (var i = 0; i < move.flips.length; i++) b[move.flips[i][0]][move.flips[i][1]] = side;
+  return b;
+}
+
+// How many discs each side has
+function revCount(board){
+  var white = 0, black = 0;
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+    if (board[r][c] === 1) white++;
+    else if (board[r][c] === -1) black++;
+  }
+  return { white: white, black: black };
+}
+
+// A square's name, e.g. "d3" (column letter, then row counted from the top)
+function revSquareName(r, c){ return 'abcdefgh'[c] + (r + 1); }
+
+function revColor(side){ return side === 1 ? 'white' : 'black'; }
+// "White", "Black (You)", "White (AI)"...
+function revName(side){ return (side === 1 ? 'White' : 'Black') + sideTag(revColor(side)); }
+// Which side the computer plays, or 0 if it isn't playing
+function revComputerSide(){
+  return opponentMode === 'computer' ? (playerColor === 'white' ? -1 : 1) : 0;
+}
+
+/* ---- Reversi computer player ----
+   The same minimax search with alpha-beta as chess and checkers (see
+   COMPUTER PLAYER), looking as many moves ahead as the Skill level.
+   Positions are scored with what Reversi players know matters most:
+   - Corners can never be flipped back, so they're worth a lot; the
+     squares right next to a corner are bad, because they tend to give
+     the corner away. Edges are good, the middle matters little.
+   - Having more moves to choose from than the opponent ("mobility").
+   - At the very end, only the number of discs counts.
+   Positive scores are good for White, negative for Black. */
+var REV_WEIGHTS = [
+  [100, -20, 10,  5,  5, 10, -20, 100],
+  [-20, -50, -2, -2, -2, -2, -50, -20],
+  [ 10,  -2, -1, -1, -1, -1,  -2,  10],
+  [  5,  -2, -1, -1, -1, -1,  -2,   5],
+  [  5,  -2, -1, -1, -1, -1,  -2,   5],
+  [ 10,  -2, -1, -1, -1, -1,  -2,  10],
+  [-20, -50, -2, -2, -2, -2, -50, -20],
+  [100, -20, 10,  5,  5, 10, -20, 100]
+];
+
+function revEvaluate(board){
+  var score = 0;
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) score += board[r][c] * REV_WEIGHTS[r][c];
+  return score + 5 * (revMobility(board, 1) - revMobility(board, -1));
+}
+
+// How many squares side could play on. (A quicker version of
+// revMoves(...).length: it stops looking at a square as soon as it finds
+// one line that flips, since it doesn't need the whole list.)
+function revMobility(board, side){
+  var count = 0;
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      if (board[r][c] !== 0) continue;
+      for (var d = 0; d < 8; d++) {
+        var rr = r + REV_DIRS[d][0], cc = c + REV_DIRS[d][1], seen = 0;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] === -side) {
+          seen++; rr += REV_DIRS[d][0]; cc += REV_DIRS[d][1];
+        }
+        if (seen && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] === side) { count++; break; }
+      }
+    }
+  }
+  return count;
+}
+
+// Puts the likeliest best moves first (corners, then edges...), so
+// alpha-beta can skip more of the rest
+function revOrder(moves){
+  return moves.sort(function (a, b) { return REV_WEIGHTS[b.r][b.c] - REV_WEIGHTS[a.r][a.c]; });
+}
+
+// The score of a finished game: by far the biggest, so a sure win is
+// always preferred, and the bigger the win the better
+function revFinalScore(board){
+  var n = revCount(board);
+  return (n.white - n.black) * 1000;
+}
+
+// Looks depth moves ahead from this position, side to move, and gives
+// the score both sides playing their best would lead to
+function revSearch(board, side, depth, alpha, beta){
+  if (outOfTime()) return 0;
+  var moves = revMoves(board, side);
+  if (!moves.length) {
+    if (!revMoves(board, -side).length) return revFinalScore(board);   // game over
+    return revSearch(board, -side, depth, alpha, beta);                // a pass
+  }
+  if (depth === 0) return revEvaluate(board);
+  revOrder(moves);
+  var best = side === 1 ? -Infinity : Infinity;
+  for (var i = 0; i < moves.length; i++) {
+    var val = revSearch(revApply(board, side, moves[i]), -side, depth - 1, alpha, beta);
+    if (side === 1) { best = Math.max(best, val); alpha = Math.max(alpha, best); }
+    else            { best = Math.min(best, val); beta = Math.min(beta, best); }
+    if (beta <= alpha) break;   // alpha-beta: the rest can't change the answer
+  }
+  return best;
+}
+
+// The top level: tries each move (in random order, so equal moves vary
+// from game to game) and returns the best one for side, or null
+function revBestMove(board, side, depth){
+  var moves = revMoves(board, side);
+  for (var i = moves.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = moves[i]; moves[i] = moves[j]; moves[j] = tmp;
+  }
+  revOrder(moves);   // (the sort keeps the random order between equally good squares)
+  var best = null, bestVal = side === 1 ? -Infinity : Infinity;
+  for (var k = 0; k < moves.length; k++) {
+    // Only a strictly better move matters here, so the search may stop
+    // early once a reply shows this one can't beat the best so far
+    var val = side === 1 ? revSearch(revApply(board, side, moves[k]), -side, depth - 1, bestVal, Infinity)
+                         : revSearch(revApply(board, side, moves[k]), -side, depth - 1, -Infinity, bestVal);
+    if (side === 1 ? val > bestVal : val < bestVal) { bestVal = val; best = moves[k]; }
+  }
+  return best;
+}
+
+/* ---- Reversi on screen ----
+   Small dots show where you can play; tap one. The board never turns
+   round: Reversi looks the same from both sides. */
+
+// Starts a new game
+function initReversi(){
+  REVERSI.game++;
+  REVERSI.board = revNewBoard();
+  REVERSI.turn = -1;
+  REVERSI.last = null;
+  REVERSI.flipped = [];
+  REVERSI.over = false;
+  reversiNotation.textContent = 'Black moves first';
+  revNextTurn();
+}
+
+// After each move (and at the start): pass if the player to move can't,
+// end the game if neither can, and let the computer move if it's its turn
+function revNextTurn(){
+  if (!revMoves(REVERSI.board, REVERSI.turn).length) {
+    if (!revMoves(REVERSI.board, -REVERSI.turn).length) {
+      REVERSI.over = true;
+    } else {
+      reversiNotation.textContent += '. ' + revName(REVERSI.turn) + ' has no move and passes.';
+      REVERSI.turn = -REVERSI.turn;
+    }
+  }
+  renderReversi();
+  if (!REVERSI.over && REVERSI.turn === revComputerSide()) {
+    var game = REVERSI.game;
+    setTimeout(function () { if (REVERSI.game === game) computeReversiAI(); }, 400);
+  }
+}
+
+// Places a disc, flips what it traps, and passes the turn
+function revPlay(move){
+  var side = REVERSI.turn;
+  REVERSI.board = revApply(REVERSI.board, side, move);
+  REVERSI.last = { r: move.r, c: move.c };
+  REVERSI.flipped = move.flips;
+  reversiNotation.textContent = revName(side) + ' played ' + revSquareName(move.r, move.c) +
+    ', flipping ' + move.flips.length + (move.flips.length === 1 ? ' disc' : ' discs');
+  REVERSI.turn = -side;
+  revNextTurn();
+}
+
+// May the person at this screen move now?
+function revMayMove(){
+  return !REVERSI.over && REVERSI.turn !== revComputerSide() && localPlayerCanMove(revColor(REVERSI.turn));
+}
+
+// A tap on a square: play there if it's allowed
+function onReversiClick(e){
+  if (!revMayMove()) return;
+  var sq = e.target.closest('.rev-sq');
+  if (!sq) return;
+  var r = Number(sq.dataset.r), c = Number(sq.dataset.c);
+  var flips = revFlips(REVERSI.board, REVERSI.turn, r, c);
+  if (flips.length) revPlay({ r: r, c: c, flips: flips });
+}
+
+// The computer's move, looking Skill moves ahead
+function computeReversiAI(){
+  if (!REVERSI.over && REVERSI.turn === revComputerSide()) {
+    revPlay(revBestMove(REVERSI.board, REVERSI.turn, Number(skillSlider.value)));
+  }
+}
+
+// Draws the board from scratch: 64 squares, the discs, dots on the
+// squares the player to move may use, and the last move's outline
+function renderReversi(){
+  var boardEl = document.getElementById('reversiBoard');
+  boardEl.innerHTML = '';
+  var legal = {};
+  if (revMayMove()) revMoves(REVERSI.board, REVERSI.turn).forEach(function (m) { legal[m.r + ',' + m.c] = true; });
+  var flipped = {};
+  REVERSI.flipped.forEach(function (f) { flipped[f[0] + ',' + f[1]] = true; });
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      var sq = document.createElement('div');
+      sq.className = 'rev-sq';
+      sq.dataset.r = r;
+      sq.dataset.c = c;
+      if (legal[r + ',' + c]) sq.classList.add('rev-legal');
+      if (REVERSI.last && REVERSI.last.r === r && REVERSI.last.c === c) sq.classList.add('last-move');
+      var v = REVERSI.board[r][c];
+      if (v) {
+        var disc = document.createElement('div');
+        disc.className = 'rev-disc ' + (v === 1 ? 'w' : 'b') + (flipped[r + ',' + c] ? ' flip' : '');
+        sq.appendChild(disc);
+      }
+      boardEl.appendChild(sq);
+    }
+  }
+  REVERSI.flipped = [];   // spin them only once
+  updateReversiStatus();
+}
+
+// The status line: the result, or whose turn it is, with the disc count
+function updateReversiStatus(){
+  var n = revCount(REVERSI.board);
+  var count = 'Black ' + n.black + ' · White ' + n.white;
+  var text;
+  if (REVERSI.over) {
+    text = n.white === n.black ? 'Draw! ' + count :
+      revName(n.white > n.black ? 1 : -1) + ' wins! ' + count;
+  } else {
+    text = turnPrompt(revColor(REVERSI.turn)) + ' · ' + count;
+  }
+  reversiStatus.textContent = text;
+  reversiStatus.classList.toggle('gameover', REVERSI.over);
+}
+
+// Hold-the-logo hint (see SECRET HINT): the best square glows
+function revShowHint(){
+  if (!revMayMove()) return;
+  var side = REVERSI.turn;
+  var m = deepestInTime(function (depth) { return revBestMove(REVERSI.board, side, depth); });
+  if (m) glow([document.querySelector('.rev-sq[data-r="' + m.r + '"][data-c="' + m.c + '"]')]);
+}
+
+document.getElementById('reversiBoard').addEventListener('click', onReversiClick);
+
+
+/* ==========================================================
+   FOUR IN A ROW SECTION
+   ----------------------------------------------------------
+   Rules, drawing and computer player for Four in a Row. The board
+   stands upright: 7 columns, 6 rows. Players take turns dropping a disc
+   into a column, where it falls to the lowest empty space. The first to
+   line up four of their discs in a row (across, up and down, or
+   diagonally) wins; if the board fills up first, it's a draw.
+   White goes first. How the board is stored: FOUR.board[row][column],
+   row 0 at the top, each space 1 (White), -1 (Black) or 0 (empty).
+   ========================================================== */
+var FOUR_ROWS = 6, FOUR_COLS = 7;
+var FOUR = {
+  board: null,     // the board (see above)
+  turn: 1,         // whose turn: 1 White, -1 Black
+  last: null,      // the last disc dropped { r, c } (it falls into place)
+  win: null,       // the winning line's spaces [[row, column], ...], or null
+  over: false,     // has the game ended?
+  game: 0          // counts up each new game, so a timer left from an old game does nothing
+};
+// How many moves ahead the computer looks at each Skill level. Each
+// look-ahead is quick here (at most 7 choices a move), so it can look
+// further than in chess.
+var FOUR_DEPTHS = [1, 2, 4, 6, 8];
+// Columns in the order the computer tries them: the middle first,
+// because middle columns take part in the most lines of four
+var FOUR_ORDER = [3, 2, 4, 1, 5, 0, 6];
+var fourStatus = document.getElementById('fourStatus');
+var fourNotation = document.getElementById('fourNotation');
+
+function fourNewBoard(){
+  var b = [];
+  for (var r = 0; r < FOUR_ROWS; r++) { b[r] = []; for (var c = 0; c < FOUR_COLS; c++) b[r][c] = 0; }
+  return b;
+}
+
+// The row a disc dropped into column c would land in, or -1 if it's full
+function fourDropRow(board, c){
+  for (var r = FOUR_ROWS - 1; r >= 0; r--) if (board[r][c] === 0) return r;
+  return -1;
+}
+
+// The columns that still have room, middle first
+function fourMoves(board){
+  return FOUR_ORDER.filter(function (c) { return board[0][c] === 0; });
+}
+
+// If the disc at (r, c) is part of four or more in a row, that line's
+// spaces; otherwise null
+function fourLine(board, r, c){
+  var side = board[r][c];
+  var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];   // across, down, and the two diagonals
+  for (var d = 0; d < 4; d++) {
+    var line = [[r, c]];
+    for (var sign = -1; sign <= 1; sign += 2) {   // look both ways along the line
+      var rr = r + sign * dirs[d][0], cc = c + sign * dirs[d][1];
+      while (rr >= 0 && rr < FOUR_ROWS && cc >= 0 && cc < FOUR_COLS && board[rr][cc] === side) {
+        line.push([rr, cc]);
+        rr += sign * dirs[d][0]; cc += sign * dirs[d][1];
+      }
+    }
+    if (line.length >= 4) return line;
+  }
+  return null;
+}
+
+function fourColor(side){ return side === 1 ? 'white' : 'black'; }
+// "White", "Black (You)", "White (AI)"...
+function fourName(side){ return (side === 1 ? 'White' : 'Black') + sideTag(fourColor(side)); }
+// Which side the computer plays, or 0 if it isn't playing
+function fourComputerSide(){
+  return opponentMode === 'computer' ? (playerColor === 'white' ? -1 : 1) : 0;
+}
+
+/* ---- Four in a Row computer player ----
+   The same minimax search with alpha-beta as the other games (see
+   COMPUTER PLAYER), looking ahead as far as FOUR_DEPTHS says. A win is
+   worth far more than anything else, and a quicker win more than a
+   slower one. Other positions are scored by every possible line of four
+   spaces: three of your discs and an empty space is a strong threat,
+   two is a start, and a line with both colours in it is dead. Discs in
+   the middle column get a small bonus. Positive is good for White. */
+var FOUR_WIN = 100000;
+
+function fourEvaluate(board){
+  var score = 0;
+  for (var r = 0; r < FOUR_ROWS; r++) score += 3 * board[r][3];   // the middle column
+  var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var r0 = 0; r0 < FOUR_ROWS; r0++) {
+    for (var c0 = 0; c0 < FOUR_COLS; c0++) {
+      for (var d = 0; d < 4; d++) {
+        var rEnd = r0 + 3 * dirs[d][0], cEnd = c0 + 3 * dirs[d][1];
+        if (rEnd >= FOUR_ROWS || cEnd < 0 || cEnd >= FOUR_COLS) continue;
+        var white = 0, black = 0;
+        for (var k = 0; k < 4; k++) {
+          var v = board[r0 + k * dirs[d][0]][c0 + k * dirs[d][1]];
+          if (v === 1) white++; else if (v === -1) black++;
+        }
+        if (white && black) continue;   // a dead line
+        var n = white || black, sign = white ? 1 : -1;
+        if (n === 3) score += 5 * sign;
+        else if (n === 2) score += 2 * sign;
+      }
+    }
+  }
+  return score;
+}
+
+// Looks depth moves ahead, side to move. (It drops a disc, looks
+// further, then lifts the disc back out, instead of copying the board.)
+function fourSearch(board, side, depth, alpha, beta){
+  if (outOfTime()) return 0;
+  var cols = fourMoves(board);
+  if (!cols.length) return 0;   // the board is full: a draw
+  if (depth === 0) return fourEvaluate(board);
+  var best = side === 1 ? -Infinity : Infinity;
+  for (var i = 0; i < cols.length; i++) {
+    var c = cols[i], r = fourDropRow(board, c);
+    board[r][c] = side;
+    var val = fourLine(board, r, c) ? side * (FOUR_WIN + depth) : fourSearch(board, -side, depth - 1, alpha, beta);
+    board[r][c] = 0;
+    if (side === 1) { best = Math.max(best, val); alpha = Math.max(alpha, best); }
+    else            { best = Math.min(best, val); beta = Math.min(beta, best); }
+    if (beta <= alpha) break;   // alpha-beta: the rest can't change the answer
+  }
+  return best;
+}
+
+// The top level: the best column for side, choosing at random between
+// equally good ones, or -1 if the board is full
+function fourBestMove(board, side, depth){
+  var b = board.map(function (row) { return row.slice(); });
+  var cols = fourMoves(b), best = [], bestVal = side === 1 ? -Infinity : Infinity;
+  for (var i = 0; i < cols.length; i++) {
+    var c = cols[i], r = fourDropRow(b, c);
+    b[r][c] = side;
+    var val = fourLine(b, r, c) ? side * (FOUR_WIN + depth) : fourSearch(b, -side, depth - 1, -Infinity, Infinity);
+    b[r][c] = 0;
+    if (val === bestVal) best.push(c);
+    else if (side === 1 ? val > bestVal : val < bestVal) { bestVal = val; best = [c]; }
+  }
+  return best.length ? best[Math.floor(Math.random() * best.length)] : -1;
+}
+
+/* ---- Four in a Row on screen ----
+   Tap anywhere in a column to drop a disc there. */
+
+// Starts a new game
+function initFour(){
+  FOUR.game++;
+  FOUR.board = fourNewBoard();
+  FOUR.turn = 1;
+  FOUR.last = null;
+  FOUR.win = null;
+  FOUR.over = false;
+  fourNotation.textContent = 'Tap a column to drop a disc';
+  renderFour();
+  fourComputerNext();
+}
+
+// If it's the computer's turn, it moves after a short pause
+function fourComputerNext(){
+  if (FOUR.over || FOUR.turn !== fourComputerSide()) return;
+  var game = FOUR.game;
+  setTimeout(function () {
+    if (FOUR.game !== game || FOUR.over || FOUR.turn !== fourComputerSide()) return;
+    var level = Number(skillSlider.value);
+    var cols = fourMoves(FOUR.board);
+    // Very Easy also drops a disc anywhere, half of the time
+    var c = level === 1 && Math.random() < 0.5 ? cols[Math.floor(Math.random() * cols.length)]
+                                               : fourBestMove(FOUR.board, FOUR.turn, FOUR_DEPTHS[level - 1]);
+    fourDrop(c);
+  }, 400);
+}
+
+// Drops the player to move's disc into column c, then checks for four in
+// a row or a full board, and passes the turn
+function fourDrop(c){
+  var r = fourDropRow(FOUR.board, c);
+  if (r < 0) return;
+  var side = FOUR.turn;
+  FOUR.board[r][c] = side;
+  FOUR.last = { r: r, c: c };
+  fourNotation.textContent = fourName(side) + ' dropped a disc in column ' + (c + 1);
+  FOUR.win = fourLine(FOUR.board, r, c);
+  FOUR.over = !!FOUR.win || !fourMoves(FOUR.board).length;
+  if (!FOUR.over) FOUR.turn = -side;
+  renderFour();
+  fourComputerNext();
+}
+
+// May the person at this screen move now?
+function fourMayMove(){
+  return !FOUR.over && FOUR.turn !== fourComputerSide() && localPlayerCanMove(fourColor(FOUR.turn));
+}
+
+// A tap anywhere in a column drops a disc into it
+function onFourClick(e){
+  var cell = e.target.closest('.four-cell');
+  if (!cell || !fourMayMove()) return;
+  fourDrop(Number(cell.dataset.c));
+}
+
+// Draws the board from scratch: 42 holes, the discs (the newest one
+// falls into place), and the winning four glowing
+function renderFour(){
+  var boardEl = document.getElementById('fourBoard');
+  boardEl.innerHTML = '';
+  var winning = {};
+  if (FOUR.win) FOUR.win.forEach(function (s) { winning[s[0] + ',' + s[1]] = true; });
+  for (var r = 0; r < FOUR_ROWS; r++) {
+    for (var c = 0; c < FOUR_COLS; c++) {
+      var cell = document.createElement('div');
+      cell.className = 'four-cell';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      var hole = document.createElement('div');
+      hole.className = 'four-hole';
+      var v = FOUR.board[r][c];
+      if (v) {
+        var disc = document.createElement('div');
+        disc.className = 'four-disc ' + (v === 1 ? 'w' : 'b');
+        if (winning[r + ',' + c]) disc.classList.add('win');
+        if (FOUR.last && FOUR.last.r === r && FOUR.last.c === c) {
+          disc.classList.add('drop');
+          disc.style.setProperty('--fall', r + 1);   // how many rows it falls
+        }
+        hole.appendChild(disc);
+      }
+      cell.appendChild(hole);
+      boardEl.appendChild(cell);
+    }
+  }
+  FOUR.last = null;   // fall only once
+  updateFourStatus();
+}
+
+// The status line: the result, or whose turn it is
+function updateFourStatus(){
+  var text;
+  if (FOUR.win) text = fourName(FOUR.turn) + ' wins with four in a row!';
+  else if (FOUR.over) text = 'Draw! The board is full.';
+  else text = turnPrompt(fourColor(FOUR.turn));
+  fourStatus.textContent = text;
+  fourStatus.classList.toggle('gameover', FOUR.over);
+}
+
+// Hold-the-logo hint (see SECRET HINT): the space the best disc would
+// land in glows. It thinks 1, 2, ... levels deep as time allows, each
+// level looking as far ahead as that Skill level would.
+function fourShowHint(){
+  if (!fourMayMove()) return;
+  var side = FOUR.turn;
+  var c = deepestInTime(function (depth) { return fourBestMove(FOUR.board, side, FOUR_DEPTHS[depth - 1]); });
+  if (c === null || c < 0) return;
+  var r = fourDropRow(FOUR.board, c);
+  glow([document.querySelector('.four-cell[data-r="' + r + '"][data-c="' + c + '"]')]);
+}
+
+document.getElementById('fourBoard').addEventListener('click', onFourClick);
+
+/* ==========================================================
    SECRET HINT – hold the logo for the best move
    ----------------------------------------------------------
    Press and hold the cat logo for about a second and the two squares of
@@ -3485,7 +4155,7 @@ bgUndoBtn.addEventListener('click', bgUndo);
      the hint thinks 1 move ahead, then 2, then 3... up to 5, and stops
      after 6 seconds, using the deepest answer it finished. The logo
      dims slightly while it thinks.
-   - It works in every mode, for all three games, but only when it's
+   - It works in every mode, for all five games, but only when it's
      your turn and you could move (in backgammon: once you've rolled).
      Backgammon's hint is the Very Hard computer player's choice, and
      it shows the first move of that play; hold again for the next.
@@ -3541,6 +4211,10 @@ function showHint(){
           document.querySelector('[data-square="' + move.to + '"]')]);
   } else if (modeSelect.value === 'backgammon') {
     bgShowHint();
+  } else if (modeSelect.value === 'reversi') {
+    revShowHint();
+  } else if (modeSelect.value === 'four') {
+    fourShowHint();
   } else {
     var color = CHECKERS.turn === 1 ? 'white' : 'black';
     if (checkersGameOverInfo().over || !localPlayerCanMove(color)) return;
@@ -4817,6 +5491,10 @@ function initGame(){
     initChess();
   } else if (modeSelect.value === 'backgammon'){
     initBackgammon();
+  } else if (modeSelect.value === 'reversi'){
+    initReversi();
+  } else if (modeSelect.value === 'four'){
+    initFour();
   } else {
     initCheckers();
   }
@@ -4831,6 +5509,7 @@ Online.resume();
 // (Some browsers remember the Mode menu's choice across a reload, so show
 // the board that matches it)
 activateTab(modeSelect.value);
+updateColorSelectorVisibility();
 initGame();
 newGameBtn.addEventListener('click', initGame);
 </script>
